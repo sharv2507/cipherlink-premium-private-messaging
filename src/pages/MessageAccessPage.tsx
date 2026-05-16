@@ -14,6 +14,7 @@ export function MessageAccessPage() {
   const [secret, setSecret] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [logId, setLogId] = useState<string | null>(null);
+  const [messageId, setMessageId] = useState<string | null>(null);
   const handleAttempt = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -27,6 +28,7 @@ export function MessageAccessPage() {
         setStep('granted');
       } else if (res.status === 'pending') {
         setLogId(res.logId);
+        setMessageId(res.id);
         setStep('pending');
       } else {
         setStep('unauthorized');
@@ -42,10 +44,10 @@ export function MessageAccessPage() {
   };
   // Poll for approval if pending
   useEffect(() => {
-    if (step !== 'pending' || !logId) return;
+    if (step !== 'pending' || !logId || !messageId) return;
     const interval = setInterval(async () => {
       try {
-        const res = await api<any>(`/api/public/poll/${slug}/${logId}`);
+        const res = await api<any>(`/api/public/poll/${messageId}/${logId}`);
         if (res.status === 'granted') {
           setSecret(res.secret);
           setStep('granted');
@@ -54,7 +56,7 @@ export function MessageAccessPage() {
       } catch (e) { /* ignore */ }
     }, 2000);
     return () => clearInterval(interval);
-  }, [step, logId, slug]);
+  }, [step, logId, messageId]);
   return (
     <div className="min-h-screen bg-[#020617] flex items-center justify-center p-4">
       <AnimatePresence mode="wait">

@@ -51,3 +51,7 @@ export interface ChatMessage {
   text: string;
   ts: number;
 }
+
+export interface MessageState extends MessageConfig {
+  logs: AccessLog[];
+}

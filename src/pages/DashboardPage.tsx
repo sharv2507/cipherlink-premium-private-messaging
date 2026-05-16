@@ -1,94 +1,126 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Plus, Copy, ExternalLink, BarChart2, MoreHorizontal } from 'lucide-react';
+import { Plus, Share2, BarChart2, Edit3, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import type { MessageConfig } from '@shared/types';
-import type { MessageState } from '@/worker/entities';
+import type { MessageState } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { toast } from 'sonner';
+import { ShareDialog } from '@/components/ShareDialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 export function DashboardPage() {
+  const [shareConfig, setShareConfig] = useState<{ slug: string; name: string } | null>(null);
   const { data: messages, isLoading } = useQuery<MessageState[]>({
     queryKey: ['messages'],
     queryFn: () => api<MessageState[]>('/api/messages'),
   });
-  const copyLink = (slug: string) => {
-    const url = `${window.location.origin}/m/${slug}`;
-    navigator.clipboard.writeText(url);
-    toast.success('Link copied to clipboard');
-  };
   return (
     <AppLayout container>
-      <div className="flex flex-col space-y-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col space-y-10">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Active Drops</h1>
-            <p className="text-muted-foreground">Manage your secure messages and track access attempts.</p>
+            <h1 className="text-4xl font-bold tracking-tight text-white">Digital Vault</h1>
+            <p className="text-slate-400 mt-2">Secure messaging gateway for restricted content.</p>
           </div>
-          <Button asChild className="bg-violet-600 hover:bg-violet-700">
+          <Button asChild size="lg" className="bg-violet-600 hover:bg-violet-700 shadow-glow rounded-xl">
             <Link to="/messages/new">
-              <Plus className="mr-2 h-4 w-4" /> Create Drop
+              <Plus className="mr-2 h-5 w-5" /> Create New Drop
             </Link>
           </Button>
         </div>
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map(i => <div key={i} className="h-48 rounded-xl bg-muted animate-pulse" />)}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[1, 2, 3].map(i => <div key={i} className="h-64 rounded-2xl bg-white/[0.03] border border-white/5 animate-pulse" />)}
           </div>
-        ) : messages?.length === 0 ? (
-          <div className="text-center py-20 border-2 border-dashed rounded-3xl bg-muted/30">
-            <p className="text-muted-foreground mb-4">No drops created yet.</p>
-            <Button variant="outline" asChild>
-              <Link to="/messages/new">Create your first secret</Link>
+        ) : !messages || messages.length === 0 ? (
+          <div className="text-center py-24 border-2 border-dashed border-white/10 rounded-[2rem] bg-white/[0.02]">
+            <ShieldAlert className="w-16 h-16 text-slate-600 mx-auto mb-6" />
+            <h2 className="text-2xl font-semibold text-white mb-2">No active drops found</h2>
+            <p className="text-slate-400 mb-8 max-w-md mx-auto">Create your first secure message and share it with specific recipients.</p>
+            <Button variant="outline" asChild className="rounded-xl border-white/10 bg-white/5 hover:bg-white/10">
+              <Link to="/messages/new">Generate Link</Link>
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {messages?.map((msg) => (
-              <Card key={msg.id} className="bg-card/50 backdrop-blur-xl border-white/10 hover:border-violet-500/50 transition-all group overflow-hidden">
-                <CardHeader className="pb-3">
-                  <div className="flex justify-between items-start">
-                    <Badge variant={msg.isActive ? "default" : "secondary"} className={msg.isActive ? "bg-emerald-500/10 text-emerald-500" : ""}>
-                      {msg.isActive ? 'Live' : 'Expired'}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {messages.map((msg) => (
+              <Card key={msg.id} className="bg-white/[0.03] backdrop-blur-xl border-white/10 hover:border-violet-500/50 transition-all group overflow-hidden rounded-[1.5rem]">
+                <CardHeader className="pb-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <Badge variant={msg.isActive ? "default" : "secondary"} className={msg.isActive ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : ""}>
+                      {msg.isActive ? 'Active Node' : 'Expired'}
                     </Badge>
-                    {msg.logs?.filter(l => l.status === 'pending').length > 0 && (
-                      <Badge className="bg-amber-500/20 text-amber-500 animate-pulse">Action Required</Badge>
-                    )}
-                    <div className="text-xs text-muted-foreground">{new Date(msg.createdAt).toLocaleDateString()}</div>
-                  </div>
-                  <CardTitle className="mt-2 text-lg">To: {msg.recipientFirstName} {msg.recipientLastName}</CardTitle>
-                  <CardDescription className="line-clamp-1">{msg.secretContent}</CardDescription>
-                </CardHeader>
-                <CardContent className="pb-3">
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="flex flex-col">
-                      <span className="text-muted-foreground text-xs uppercase font-semibold">Views</span>
-                      <span className="text-xl font-bold">{msg.viewCount}</span>
+                    <div className="text-[10px] uppercase font-bold tracking-widest text-slate-500">
+                      {new Date(msg.createdAt).toLocaleDateString()}
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-muted-foreground text-xs uppercase font-semibold">Attempts</span>
-                      <span className="text-xl font-bold">{msg.attemptCount}</span>
+                  </div>
+                  <CardTitle className="text-xl text-white font-bold">
+                    To: {msg.recipientFirstName} {msg.recipientLastName}
+                  </CardTitle>
+                  <CardDescription className="line-clamp-1 text-slate-400 text-sm mt-1">
+                    {msg.secretContent}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="py-4 border-y border-white/5">
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">Views</p>
+                      <p className="text-2xl font-bold text-white tabular-nums">{msg.viewCount}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">Attempts</p>
+                      <p className="text-2xl font-bold text-white tabular-nums">{msg.attemptCount}</p>
                     </div>
                   </div>
                 </CardContent>
-                <CardFooter className="gap-2 pt-3 border-t border-white/5">
-                  <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => copyLink(msg.slug)}>
-                    <Copy className="h-3 w-3 mr-1" /> Link
-                  </Button>
-                  <Button variant="secondary" size="sm" className="flex-1 text-xs" asChild>
-                    <Link to={`/messages/${msg.id}/analytics`}>
-                      <BarChart2 className="h-3 w-3 mr-1" /> Stats
-                    </Link>
-                  </Button>
+                <CardFooter className="p-3 bg-white/[0.01] flex items-center justify-between gap-2">
+                  <TooltipProvider>
+                    <div className="flex gap-1 w-full">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="flex-1 h-10 hover:bg-white/5 rounded-lg" asChild>
+                            <Link to={`/messages/${msg.id}/analytics`}>
+                              <BarChart2 className="h-4 w-4 text-slate-400" />
+                            </Link>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Analytics & Approvals</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="flex-1 h-10 hover:bg-white/5 rounded-lg" asChild>
+                            <Link to={`/messages/${msg.id}/edit`}>
+                              <Edit3 className="h-4 w-4 text-slate-400" />
+                            </Link>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Edit Configuration</TooltipContent>
+                      </Tooltip>
+                      <Button 
+                        variant="secondary" 
+                        className="flex-[2] h-10 bg-violet-600/10 text-violet-400 hover:bg-violet-600/20 border-violet-500/20 rounded-lg text-xs font-bold"
+                        onClick={() => setShareConfig({ slug: msg.slug, name: `${msg.recipientFirstName} ${msg.recipientLastName}` })}
+                      >
+                        <Share2 className="h-3.5 w-3.5 mr-2" /> Share
+                      </Button>
+                    </div>
+                  </TooltipProvider>
                 </CardFooter>
               </Card>
             ))}
           </div>
         )}
       </div>
+      {shareConfig && (
+        <ShareDialog 
+          open={!!shareConfig} 
+          onOpenChange={(open) => !open && setShareConfig(null)}
+          slug={shareConfig.slug}
+          recipientName={shareConfig.name}
+        />
+      )}
     </AppLayout>
   );
 }

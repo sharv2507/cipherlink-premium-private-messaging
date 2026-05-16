@@ -34,6 +34,11 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
   },
   {
+    path: "/messages/:id/edit",
+    element: <MessageFormPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
     path: "/messages/:id/analytics",
     element: <AnalyticsPage />,
     errorElement: <RouteErrorBoundary />,

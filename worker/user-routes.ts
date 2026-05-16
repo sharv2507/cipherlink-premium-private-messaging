@@ -14,7 +14,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // MESSAGES CRUD
   app.get('/api/messages', async (c) => {
     const list = await MessageEntity.list(c.env);
-    // Sort by newest first
     return ok(c, list.items.sort((a, b) => b.createdAt - a.createdAt));
   });
   app.post('/api/messages', async (c) => {
@@ -22,10 +21,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!config.recipientFirstName || !config.recipientLastName) return bad(c, 'Recipient names required');
     const id = crypto.randomUUID();
     const slug = Math.random().toString(36).substring(2, 10);
-    const message = await MessageEntity.create(c.env, { 
-      ...config, 
-      id, 
-      slug, 
+    const message = await MessageEntity.create(c.env, {
+      ...config,
+      id,
+      slug,
       createdAt: Date.now(),
       viewCount: 0,
       attemptCount: 0,
@@ -39,29 +38,37 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!await entity.exists()) return notFound(c);
     return ok(c, await entity.getState());
   });
-  // UPDATE LOG STATUS (Manual Approval)
+  app.put('/api/messages/:id', async (c) => {
+    const id = c.req.param('id');
+    const config = await c.req.json() as Partial<MessageConfig>;
+    const entity = new MessageEntity(c.env, id);
+    if (!await entity.exists()) return notFound(c);
+    const updated = await entity.mutate(s => {
+      const next = { ...s, ...config };
+      // Recalculate isActive based on updated logic
+      let isActive = true;
+      if (next.oneTimeView && next.viewCount >= 1) isActive = false;
+      if (next.accessLimit > 0 && next.viewCount >= next.accessLimit) isActive = false;
+      return { ...next, isActive };
+    });
+    return ok(c, updated);
+  });
   app.put('/api/messages/:id/logs/:logId', async (c) => {
     const { status } = await c.req.json();
     const id = c.req.param('id');
     const logId = c.req.param('logId');
     if (status !== 'success' && status !== 'failed') return bad(c, 'Invalid status');
-    
     const entity = new MessageEntity(c.env, id);
     if (!await entity.exists()) return notFound(c);
-    
     await entity.mutate(s => ({
       ...s,
       logs: s.logs.map(l => l.id === logId ? { ...l, status } : l)
     }));
     return ok(c, { updated: true });
   });
-  // PUBLIC ACCESS ATTEMPT
   app.post('/api/public/attempt/:slug', async (c) => {
     const slug = c.req.param('slug');
     const { firstName, lastName } = await c.req.json();
-    // In a real app, we'd need a slug-to-id index. 
-    // For this phase, we'll assume the client passes the ID or we find it.
-    // Let's use list to find by slug (inefficient but works for demo/low volume)
     const all = await MessageEntity.list(c.env);
     const msgData = all.items.find(m => m.slug === slug);
     if (!msgData || !msgData.isActive) {
@@ -81,12 +88,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       const log = await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'pending' });
       return ok(c, { status: 'pending', logId: log.id, id: msgData.id });
     }
-    // Success
     await entity.incrementView();
     await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'success' });
     return ok(c, { status: 'granted', secret: msgData.secretContent, id: msgData.id });
   });
-  // POLLING FOR APPROVAL
   app.get('/api/public/poll/:id/:logId', async (c) => {
     const entity = new MessageEntity(c.env, c.req.param('id'));
     const state = await entity.getState();

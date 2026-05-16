@@ -1,45 +1,48 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { 
-  ArrowLeft, 
-  BarChart3, 
-  Users, 
-  Activity, 
-  ShieldCheck, 
-  ShieldX, 
-  Check, 
-  X, 
-  Globe, 
+import {
+  ArrowLeft,
+  BarChart3,
+  Users,
+  Activity,
+  ShieldCheck,
+  ShieldX,
+  Check,
+  X,
+  Globe,
   Clock,
   ExternalLink,
-  Copy
+  Edit3,
+  Share2
 } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import type { MessageState, AccessLog } from '@/worker/entities';
+import type { MessageState } from '@shared/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { ShareDialog } from '@/components/ShareDialog';
 import { toast } from 'sonner';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer 
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
 } from 'recharts';
 import { format } from 'date-fns';
 export function AnalyticsPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const [shareOpen, setShareOpen] = useState(false);
   const { data: message, isLoading } = useQuery<MessageState>({
     queryKey: ['message', id],
     queryFn: () => api<MessageState>(`/api/messages/${id}`),
-    refetchInterval: 5000, // Refresh for real-time approvals
+    refetchInterval: 5000,
   });
   const updateLogStatus = useMutation({
     mutationFn: ({ logId, status }: { logId: string; status: 'success' | 'failed' }) =>
@@ -56,17 +59,24 @@ export function AnalyticsPage() {
     return (
       <AppLayout container>
         <div className="space-y-8 animate-pulse">
-          <div className="h-10 w-48 bg-muted rounded" />
+          <div className="h-10 w-48 bg-white/5 rounded-xl" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[1, 2, 3].map(i => <div key={i} className="h-32 bg-muted rounded-xl" />)}
+            {[1, 2, 3].map(i => <div key={i} className="h-32 bg-white/5 rounded-2xl" />)}
           </div>
-          <div className="h-64 bg-muted rounded-xl" />
+          <div className="h-80 bg-white/5 rounded-3xl" />
         </div>
       </AppLayout>
     );
   }
-  if (!message) return <div>Message not found</div>;
-  const chartData = message.logs
+  if (!message) return (
+    <AppLayout container>
+      <div className="text-center py-20">
+        <h1 className="text-2xl font-bold text-white">Vault Entry Not Found</h1>
+        <Button asChild variant="link" className="mt-4"><Link to="/dashboard">Return to Dashboard</Link></Button>
+      </div>
+    </AppLayout>
+  );
+  const chartData = (message.logs || [])
     .slice()
     .reverse()
     .map(log => ({
@@ -75,83 +85,84 @@ export function AnalyticsPage() {
       timestamp: log.timestamp
     }))
     .slice(-20);
-  const pendingLogs = message.logs.filter(l => l.status === 'pending');
-  const shareUrl = `${window.location.origin}/m/${message.slug}`;
+  const pendingLogs = (message.logs || []).filter(l => l.status === 'pending');
   return (
     <AppLayout container>
       <div className="space-y-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild className="rounded-full">
+            <Button variant="ghost" size="icon" asChild className="rounded-full bg-white/5 hover:bg-white/10">
               <Link to="/dashboard"><ArrowLeft className="w-5 h-5" /></Link>
             </Button>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight">Drop Analytics</h1>
-              <p className="text-muted-foreground">Monitoring: {message.recipientFirstName} {message.recipientLastName}</p>
+              <h1 className="text-3xl font-bold tracking-tight text-white">Live Intelligence</h1>
+              <p className="text-slate-400">Target: {message.recipientFirstName} {message.recipientLastName}</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => {
-              navigator.clipboard.writeText(shareUrl);
-              toast.success('Copied!');
-            }}>
-              <Copy className="w-4 h-4 mr-2" /> Copy Link
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="border-white/10 bg-white/5 hover:bg-white/10" onClick={() => setShareOpen(true)}>
+              <Share2 className="w-4 h-4 mr-2" /> Share
             </Button>
-            <Button asChild className="bg-violet-600">
+            <Button variant="outline" className="border-white/10 bg-white/5 hover:bg-white/10" asChild>
+              <Link to={`/messages/${message.id}/edit`}>
+                <Edit3 className="w-4 h-4 mr-2" /> Edit Configuration
+              </Link>
+            </Button>
+            <Button asChild className="bg-violet-600 hover:bg-violet-700 shadow-glow">
               <Link to={`/m/${message.slug}`} target="_blank">
-                <ExternalLink className="w-4 h-4 mr-2" /> Preview
+                <ExternalLink className="w-4 h-4 mr-2" /> Live Preview
               </Link>
             </Button>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="glass-panel">
+          <Card className="bg-white/[0.03] border-white/10 rounded-2xl overflow-hidden">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center">
                   <Activity className="w-6 h-6 text-violet-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Views</p>
-                  <p className="text-3xl font-bold">{message.viewCount}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Decryptions</p>
+                  <p className="text-3xl font-bold text-white tabular-nums">{message.viewCount}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="glass-panel">
+          <Card className="bg-white/[0.03] border-white/10 rounded-2xl overflow-hidden">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center">
                   <Users className="w-6 h-6 text-cyan-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Attempts</p>
-                  <p className="text-3xl font-bold">{message.attemptCount}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Infiltrations</p>
+                  <p className="text-3xl font-bold text-white tabular-nums">{message.attemptCount}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="glass-panel">
+          <Card className="bg-white/[0.03] border-white/10 rounded-2xl overflow-hidden">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center">
                   <ShieldCheck className="w-6 h-6 text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Status</p>
-                  <p className="text-xl font-bold">{message.isActive ? 'Active' : 'Deactivated'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Node Status</p>
+                  <p className="text-xl font-bold text-emerald-400">{message.isActive ? 'OPERATIONAL' : 'OFFLINE'}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
-        <Card className="glass-panel overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-violet-400" /> Access Timeline
+        <Card className="bg-white/[0.03] border-white/10 rounded-3xl overflow-hidden shadow-glass">
+          <CardHeader className="border-b border-white/5 py-4">
+            <CardTitle className="text-lg flex items-center gap-2 text-white font-bold">
+              <BarChart3 className="w-5 h-5 text-violet-400" /> Access Frequency (Last 20)
             </CardTitle>
           </CardHeader>
-          <CardContent className="h-64">
+          <CardContent className="h-72 pt-6">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
@@ -160,64 +171,64 @@ export function AnalyticsPage() {
                     <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" />
-                <XAxis dataKey="time" stroke="#94a3b8" fontSize={10} />
-                <YAxis stroke="#94a3b8" fontSize={10} domain={[0, 1]} ticks={[0, 1]} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #ffffff10' }}
+                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" />
+                <XAxis dataKey="time" stroke="#475569" fontSize={10} axisLine={false} tickLine={false} />
+                <YAxis stroke="#475569" fontSize={10} axisLine={false} tickLine={false} domain={[0, 1]} ticks={[0, 1]} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#020617', border: '1px solid #ffffff10', borderRadius: '12px' }}
                   itemStyle={{ color: '#8b5cf6' }}
                 />
-                <Area type="monotone" dataKey="status" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorStatus)" />
+                <Area type="monotone" dataKey="status" stroke="#8b5cf6" strokeWidth={3} fillOpacity={1} fill="url(#colorStatus)" />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <section className="space-y-4">
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <Clock className="w-5 h-5 text-cyan-400" /> Pending Approvals
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Clock className="w-5 h-5 text-cyan-400" /> Verification Requests
               {pendingLogs.length > 0 && (
-                <Badge className="bg-cyan-500 ml-2">{pendingLogs.length}</Badge>
+                <Badge className="bg-cyan-600 animate-pulse ml-2">{pendingLogs.length}</Badge>
               )}
             </h2>
             <div className="space-y-4">
               {pendingLogs.length === 0 ? (
-                <div className="p-12 rounded-3xl border border-dashed border-white/10 text-center text-muted-foreground">
-                  No pending requests at this moment.
+                <div className="p-16 rounded-[2rem] border border-dashed border-white/5 bg-white/[0.01] text-center text-slate-500 italic">
+                  No active intercept requests.
                 </div>
               ) : (
                 pendingLogs.map(log => (
-                  <motion.div 
+                  <motion.div
                     layout
-                    key={log.id} 
-                    className="p-6 rounded-2xl bg-white/[0.03] border border-cyan-500/20 flex flex-col sm:flex-row justify-between gap-4"
+                    key={log.id}
+                    className="p-6 rounded-2xl bg-white/[0.03] border border-cyan-500/20 flex flex-col sm:flex-row justify-between gap-4 shadow-glass"
                   >
                     <div>
-                      <p className="font-semibold text-white mb-1">{log.providedName}</p>
+                      <p className="font-bold text-white mb-1">{log.providedName}</p>
                       <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground flex items-center gap-2">
+                        <p className="text-[10px] text-slate-400 font-mono flex items-center gap-2">
                           <Globe className="w-3 h-3" /> {log.ip}
                         </p>
-                        <p className="text-xs text-muted-foreground truncate max-w-[300px]">
+                        <p className="text-[10px] text-slate-500 truncate max-w-[250px] font-mono">
                           {log.userAgent}
                         </p>
                       </div>
                     </div>
                     <div className="flex gap-2 items-center">
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className="text-red-400 hover:bg-red-500/10"
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-lg h-10 px-4"
                         onClick={() => updateLogStatus.mutate({ logId: log.id, status: 'failed' })}
                       >
-                        <X className="w-4 h-4 mr-1" /> Reject
+                        <X className="w-4 h-4 mr-1" /> Deny
                       </Button>
-                      <Button 
-                        size="sm" 
-                        className="bg-emerald-600 hover:bg-emerald-700"
+                      <Button
+                        size="sm"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg h-10 px-4"
                         onClick={() => updateLogStatus.mutate({ logId: log.id, status: 'success' })}
                       >
-                        <Check className="w-4 h-4 mr-1" /> Approve
+                        <Check className="w-4 h-4 mr-1" /> Authenticate
                       </Button>
                     </div>
                   </motion.div>
@@ -226,43 +237,43 @@ export function AnalyticsPage() {
             </div>
           </section>
           <section className="space-y-4">
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <ShieldX className="w-5 h-5 text-violet-400" /> Audit Log
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <ShieldX className="w-5 h-5 text-violet-400" /> Operational Logs
             </h2>
-            <Card className="glass-panel border-white/5">
+            <Card className="bg-white/[0.02] border-white/5 rounded-2xl overflow-hidden">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                  <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-white/5 text-muted-foreground">
-                        <th className="px-4 py-3 font-medium">Recipient</th>
-                        <th className="px-4 py-3 font-medium">Status</th>
-                        <th className="px-4 py-3 font-medium">Time</th>
+                      <tr className="border-b border-white/5 text-slate-500 uppercase tracking-tighter">
+                        <th className="px-6 py-4 font-bold">Infiltrator</th>
+                        <th className="px-6 py-4 font-bold">Outcome</th>
+                        <th className="px-6 py-4 font-bold text-right">Timestamp</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {message.logs.slice(0, 15).map(log => (
-                        <tr key={log.id} className="border-b border-white/5 last:border-0">
-                          <td className="px-4 py-3">
+                      {(message.logs || []).slice(0, 15).map(log => (
+                        <tr key={log.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
+                          <td className="px-6 py-4">
                             <div>
-                              <p className="font-medium">{log.providedName}</p>
-                              <p className="text-[10px] text-muted-foreground">{log.ip}</p>
+                              <p className="font-bold text-slate-200">{log.providedName}</p>
+                              <p className="text-[9px] text-slate-600 font-mono mt-0.5">{log.ip}</p>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
-                            <Badge 
-                              variant="outline" 
+                          <td className="px-6 py-4">
+                            <Badge
+                              variant="outline"
                               className={
-                                log.status === 'success' ? 'border-emerald-500/50 text-emerald-500' :
-                                log.status === 'failed' ? 'border-red-500/50 text-red-500' :
-                                'border-cyan-500/50 text-cyan-500'
+                                log.status === 'success' ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/5' :
+                                log.status === 'failed' ? 'border-red-500/30 text-red-400 bg-red-500/5' :
+                                'border-cyan-500/30 text-cyan-400 bg-cyan-500/5'
                               }
                             >
-                              {log.status}
+                              {log.status.toUpperCase()}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-muted-foreground text-xs">
-                            {format(log.timestamp, 'MMM d, HH:mm')}
+                          <td className="px-6 py-4 text-slate-500 text-right font-mono">
+                            {format(log.timestamp, 'HH:mm:ss')}
                           </td>
                         </tr>
                       ))}
@@ -274,6 +285,12 @@ export function AnalyticsPage() {
           </section>
         </div>
       </div>
+      <ShareDialog 
+        open={shareOpen} 
+        onOpenChange={setShareOpen}
+        slug={message.slug}
+        recipientName={`${message.recipientFirstName} ${message.recipientLastName}`}
+      />
     </AppLayout>
   );
 }
