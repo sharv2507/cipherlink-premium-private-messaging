@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add react-qr-code@^2.0.15"
+    "bun add react-qr-code@^2.0.15",
+    "bun add date-fns"
 ];
     
     if (commands.length === 0) {
