@@ -15,6 +15,7 @@ import { HomePage } from '@/pages/HomePage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { MessageFormPage } from '@/pages/MessageFormPage'
 import { MessageAccessPage } from '@/pages/MessageAccessPage'
+import { AnalyticsPage } from '@/pages/AnalyticsPage'
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -30,6 +31,11 @@ const router = createBrowserRouter([
   {
     path: "/messages/new",
     element: <MessageFormPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/messages/:id/analytics",
+    element: <AnalyticsPage />,
     errorElement: <RouteErrorBoundary />,
   },
   {

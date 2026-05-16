@@ -14,7 +14,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // MESSAGES CRUD
   app.get('/api/messages', async (c) => {
     const list = await MessageEntity.list(c.env);
-    return ok(c, list.items);
+    // Sort by newest first
+    return ok(c, list.items.sort((a, b) => b.createdAt - a.createdAt));
   });
   app.post('/api/messages', async (c) => {
     const config = await c.req.json() as MessageConfig;
@@ -38,6 +39,22 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!await entity.exists()) return notFound(c);
     return ok(c, await entity.getState());
   });
+  // UPDATE LOG STATUS (Manual Approval)
+  app.put('/api/messages/:id/logs/:logId', async (c) => {
+    const { status } = await c.req.json();
+    const id = c.req.param('id');
+    const logId = c.req.param('logId');
+    if (status !== 'success' && status !== 'failed') return bad(c, 'Invalid status');
+    
+    const entity = new MessageEntity(c.env, id);
+    if (!await entity.exists()) return notFound(c);
+    
+    await entity.mutate(s => ({
+      ...s,
+      logs: s.logs.map(l => l.id === logId ? { ...l, status } : l)
+    }));
+    return ok(c, { updated: true });
+  });
   // PUBLIC ACCESS ATTEMPT
   app.post('/api/public/attempt/:slug', async (c) => {
     const slug = c.req.param('slug');
@@ -53,21 +70,21 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const entity = new MessageEntity(c.env, msgData.id);
     const ip = c.req.header('cf-connecting-ip') || 'unknown';
     const ua = c.req.header('user-agent') || 'unknown';
-    const isMatch = 
+    const isMatch =
       firstName.trim().toLowerCase() === msgData.recipientFirstName.toLowerCase() &&
       lastName.trim().toLowerCase() === msgData.recipientLastName.toLowerCase();
     if (!isMatch) {
       await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'failed' });
-      return ok(c, { status: 'denied', redirectUrl: msgData.decoyUrl });
+      return ok(c, { status: 'denied', redirectUrl: msgData.decoyUrl, id: msgData.id });
     }
     if (msgData.manualApproval) {
       const log = await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'pending' });
-      return ok(c, { status: 'pending', logId: log.id });
+      return ok(c, { status: 'pending', logId: log.id, id: msgData.id });
     }
     // Success
     await entity.incrementView();
     await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'success' });
-    return ok(c, { status: 'granted', secret: msgData.secretContent });
+    return ok(c, { status: 'granted', secret: msgData.secretContent, id: msgData.id });
   });
   // POLLING FOR APPROVAL
   app.get('/api/public/poll/:id/:logId', async (c) => {

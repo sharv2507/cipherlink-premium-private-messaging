@@ -4,15 +4,16 @@ import { Link } from 'react-router-dom';
 import { Plus, Copy, ExternalLink, BarChart2, MoreHorizontal } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import type { MessageConfig } from '@shared/types';
+import type { MessageState } from '@/worker/entities';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { toast } from 'sonner';
 export function DashboardPage() {
-  const { data: messages, isLoading } = useQuery<MessageConfig[]>({
+  const { data: messages, isLoading } = useQuery<MessageState[]>({
     queryKey: ['messages'],
-    queryFn: () => api<MessageConfig[]>('/api/messages'),
+    queryFn: () => api<MessageState[]>('/api/messages'),
   });
   const copyLink = (slug: string) => {
     const url = `${window.location.origin}/m/${slug}`;
@@ -53,6 +54,9 @@ export function DashboardPage() {
                     <Badge variant={msg.isActive ? "default" : "secondary"} className={msg.isActive ? "bg-emerald-500/10 text-emerald-500" : ""}>
                       {msg.isActive ? 'Live' : 'Expired'}
                     </Badge>
+                    {msg.logs?.filter(l => l.status === 'pending').length > 0 && (
+                      <Badge className="bg-amber-500/20 text-amber-500 animate-pulse">Action Required</Badge>
+                    )}
                     <div className="text-xs text-muted-foreground">{new Date(msg.createdAt).toLocaleDateString()}</div>
                   </div>
                   <CardTitle className="mt-2 text-lg">To: {msg.recipientFirstName} {msg.recipientLastName}</CardTitle>
@@ -71,12 +75,12 @@ export function DashboardPage() {
                   </div>
                 </CardContent>
                 <CardFooter className="gap-2 pt-3 border-t border-white/5">
-                  <Button variant="ghost" size="sm" className="flex-1" onClick={() => copyLink(msg.slug)}>
-                    <Copy className="h-4 w-4 mr-2" /> Link
+                  <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => copyLink(msg.slug)}>
+                    <Copy className="h-3 w-3 mr-1" /> Link
                   </Button>
-                  <Button variant="ghost" size="sm" className="flex-1" asChild>
-                    <Link to={`/m/${msg.slug}`} target="_blank">
-                      <ExternalLink className="h-4 w-4 mr-2" /> View
+                  <Button variant="secondary" size="sm" className="flex-1 text-xs" asChild>
+                    <Link to={`/messages/${msg.id}/analytics`}>
+                      <BarChart2 className="h-3 w-3 mr-1" /> Stats
                     </Link>
                   </Button>
                 </CardFooter>

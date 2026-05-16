@@ -51,8 +51,8 @@ export function MessageFormPage() {
   const shareUrl = successData ? `${window.location.origin}/m/${successData.slug}` : '';
   return (
     <AppLayout container>
-      <div className="max-w-2xl mx-auto">
-        <div className="mb-8">
+      <div className="max-w-2xl mx-auto space-y-10">
+        <div>
           <h1 className="text-3xl font-bold tracking-tight">Create Secure Drop</h1>
           <p className="text-muted-foreground">Configure your message and access parameters.</p>
         </div>
@@ -129,11 +129,14 @@ export function MessageFormPage() {
             <div className="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4">
               <CheckCircle2 className="w-6 h-6 text-emerald-500" />
             </div>
-            <DialogTitle>Drop Securely Deployed</DialogTitle>
+            <DialogTitle className="text-2xl font-bold">Secure Drop Deployed</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center space-y-6 pt-4">
-            <div className="p-4 bg-white rounded-xl">
+            <div className="p-4 bg-white rounded-2xl shadow-2xl">
               <QRCode value={shareUrl} size={150} />
+            </div>
+            <div className="text-center px-4">
+              <p className="text-sm text-slate-300">Share this link with your recipient. Only they can unlock it with their name.</p>
             </div>
             <div className="w-full space-y-2">
               <Label className="text-slate-400">Shareable URL</Label>
@@ -145,7 +148,10 @@ export function MessageFormPage() {
                 }}>Copy</Button>
               </div>
             </div>
-            <Button className="w-full" variant="outline" onClick={() => navigate('/dashboard')}>Back to Dashboard</Button>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <Button variant="outline" onClick={() => navigate('/dashboard')}>Dashboard</Button>
+              <Button className="bg-violet-600" onClick={() => navigate(`/messages/${successData.id}/analytics`)}>Live Stats</Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
