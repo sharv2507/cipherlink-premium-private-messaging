@@ -146,7 +146,7 @@ export function AnalyticsPage() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
-                  <AlertDialogAction 
+                  <AlertDialogAction
                     onClick={() => deleteMutation.mutate()}
                     className="bg-red-600 hover:bg-red-700"
                   >

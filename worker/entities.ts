@@ -44,12 +44,32 @@ export class MessageEntity extends IndexedEntity<MessageState> {
     });
     return newLog;
   }
-  async incrementView(): Promise<void> {
-    await this.mutate(s => ({
-      ...s,
-      viewCount: s.viewCount + 1,
-      isActive: s.oneTimeView ? false : (s.accessLimit > 0 ? (s.viewCount + 1 < s.accessLimit) : true)
-    }));
+  async markViewed(logId: string): Promise<boolean> {
+    let wasUpdated = false;
+    await this.mutate(s => {
+      const logIndex = s.logs.findIndex(l => l.id === logId);
+      if (logIndex === -1) return s;
+      const log = s.logs[logIndex];
+      // Only increment if it's a success and hasn't been counted as a view yet
+      if (log.status === 'success' && !log.viewed) {
+        const nextViewCount = s.viewCount + 1;
+        let isActive = s.isActive;
+        // Atomic expiration check
+        if (s.oneTimeView && nextViewCount >= 1) isActive = false;
+        if (s.accessLimit > 0 && nextViewCount >= s.accessLimit) isActive = false;
+        const updatedLogs = [...s.logs];
+        updatedLogs[logIndex] = { ...log, viewed: true };
+        wasUpdated = true;
+        return {
+          ...s,
+          viewCount: nextViewCount,
+          isActive,
+          logs: updatedLogs
+        };
+      }
+      return s;
+    });
+    return wasUpdated;
   }
   async approveAttempt(logId: string): Promise<void> {
     await this.mutate(s => ({

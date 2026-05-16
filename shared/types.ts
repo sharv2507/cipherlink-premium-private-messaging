@@ -15,6 +15,7 @@ export interface AccessLog {
   userAgent: string;
   providedName: string;
   status: 'success' | 'failed' | 'pending';
+  viewed?: boolean; // Track if this success log has already incremented the view count
 }
 export interface MessageConfig {
   id: string;
@@ -39,6 +40,8 @@ export interface PublicAttemptResponse {
   secret?: string;
   redirectUrl?: string;
   message?: string;
+  logId?: string;
+  id?: string;
 }
 export interface Chat {
   id: string;
@@ -51,7 +54,6 @@ export interface ChatMessage {
   text: string;
   ts: number;
 }
-
 export interface MessageState extends MessageConfig {
   logs: AccessLog[];
 }

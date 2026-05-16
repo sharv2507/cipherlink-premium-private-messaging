@@ -94,8 +94,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       const log = await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'pending' });
       return ok(c, { status: 'pending', logId: log.id, id: msgData.id });
     }
-    await entity.incrementView();
-    await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'success' });
+    const log = await entity.recordAttempt({ ip, userAgent: ua, providedName: `${firstName} ${lastName}`, status: 'success' });
+    await entity.markViewed(log.id);
     return ok(c, { status: 'granted', secret: msgData.secretContent, id: msgData.id });
   });
   app.get('/api/public/poll/:id/:logId', async (c) => {
@@ -103,7 +103,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const state = await entity.getState();
     const log = state.logs.find(l => l.id === c.req.param('logId'));
     if (log?.status === 'success') {
-      await entity.incrementView();
+      await entity.markViewed(log.id);
       return ok(c, { status: 'granted', secret: state.secretContent });
     }
     if (log?.status === 'failed') {
