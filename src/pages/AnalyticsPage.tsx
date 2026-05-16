@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -15,7 +15,8 @@ import {
   Clock,
   ExternalLink,
   Edit3,
-  Share2
+  Share2,
+  Trash2
 } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import type { MessageState } from '@shared/types';
@@ -24,6 +25,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ShareDialog } from '@/components/ShareDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
 import {
   AreaChart,
@@ -38,6 +50,7 @@ import { format } from 'date-fns';
 export function AnalyticsPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [shareOpen, setShareOpen] = useState(false);
   const { data: message, isLoading } = useQuery<MessageState>({
     queryKey: ['message', id],
@@ -54,6 +67,16 @@ export function AnalyticsPage() {
       queryClient.invalidateQueries({ queryKey: ['message', id] });
       toast.success('Access request updated');
     },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => api(`/api/messages/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Secure drop terminated');
+      navigate('/dashboard');
+    },
+    onError: () => {
+      toast.error('Failed to terminate secure drop');
+    }
   });
   if (isLoading) {
     return (
@@ -108,6 +131,30 @@ export function AnalyticsPage() {
                 <Edit3 className="w-4 h-4 mr-2" /> Edit Configuration
               </Link>
             </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="border-red-500/20 bg-red-500/5 text-red-400 hover:bg-red-500/10 hover:text-red-300">
+                  <Trash2 className="w-4 h-4 mr-2" /> Terminate Drop
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="bg-slate-950 border-white/10 text-white">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Immediate Termination Protocol?</AlertDialogTitle>
+                  <AlertDialogDescription className="text-slate-400">
+                    Warning: This will permanently wipe all logs and secret data for this drop. This action cannot be reversed.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={() => deleteMutation.mutate()}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Execute Termination
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <Button asChild className="bg-violet-600 hover:bg-violet-700 shadow-glow">
               <Link to={`/m/${message.slug}`} target="_blank">
                 <ExternalLink className="w-4 h-4 mr-2" /> Live Preview

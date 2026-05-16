@@ -45,13 +45,19 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!await entity.exists()) return notFound(c);
     const updated = await entity.mutate(s => {
       const next = { ...s, ...config };
-      // Recalculate isActive based on updated logic
       let isActive = true;
       if (next.oneTimeView && next.viewCount >= 1) isActive = false;
       if (next.accessLimit > 0 && next.viewCount >= next.accessLimit) isActive = false;
       return { ...next, isActive };
     });
     return ok(c, updated);
+  });
+  app.delete('/api/messages/:id', async (c) => {
+    const id = c.req.param('id');
+    if (!id) return bad(c, 'ID required');
+    const deleted = await MessageEntity.delete(c.env, id);
+    if (!deleted) return notFound(c);
+    return ok(c, { deleted: true });
   });
   app.put('/api/messages/:id/logs/:logId', async (c) => {
     const { status } = await c.req.json();

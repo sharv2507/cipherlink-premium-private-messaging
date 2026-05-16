@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Share2, BarChart2, Edit3, ShieldAlert } from 'lucide-react';
+import { Plus, Share2, BarChart2, Edit3, ShieldAlert, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import type { MessageState } from '@shared/types';
 import { Button } from '@/components/ui/button';
@@ -11,9 +11,22 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { ShareDialog } from '@/components/ShareDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/lib/auth-store';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from 'sonner';
 export function DashboardPage() {
   const [shareConfig, setShareConfig] = useState<{ slug: string; name: string } | null>(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useAuthStore(state => state.user);
   useEffect(() => {
     if (!user) {
@@ -24,6 +37,16 @@ export function DashboardPage() {
     queryKey: ['messages'],
     queryFn: () => api<MessageState[]>('/api/messages'),
     enabled: !!user,
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api(`/api/messages/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['messages'] });
+      toast.success('Secure drop terminated successfully');
+    },
+    onError: () => {
+      toast.error('Failed to terminate secure drop');
+    }
   });
   if (!user) return null;
   return (
@@ -90,7 +113,7 @@ export function DashboardPage() {
                     <div className="flex gap-1 w-full">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" className="flex-1 h-10 hover:bg-white/5 rounded-lg" asChild>
+                          <Button variant="ghost" size="icon" className="h-10 hover:bg-white/5 rounded-lg" asChild>
                             <Link to={`/messages/${msg.id}/analytics`}>
                               <BarChart2 className="h-4 w-4 text-slate-400" />
                             </Link>
@@ -100,7 +123,7 @@ export function DashboardPage() {
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" className="flex-1 h-10 hover:bg-white/5 rounded-lg" asChild>
+                          <Button variant="ghost" size="icon" className="h-10 hover:bg-white/5 rounded-lg" asChild>
                             <Link to={`/messages/${msg.id}/edit`}>
                               <Edit3 className="h-4 w-4 text-slate-400" />
                             </Link>
@@ -108,9 +131,33 @@ export function DashboardPage() {
                         </TooltipTrigger>
                         <TooltipContent>Edit Configuration</TooltipContent>
                       </Tooltip>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-10 hover:bg-red-500/10 rounded-lg group/delete">
+                            <Trash2 className="h-4 w-4 text-slate-400 group-hover/delete:text-red-400" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-slate-950 border-white/10 text-white">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Permanent Termination?</AlertDialogTitle>
+                            <AlertDialogDescription className="text-slate-400">
+                              This action will permanently delete this secure drop, including all secrets and access logs. This link will immediately become invalid.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                              onClick={() => deleteMutation.mutate(msg.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Terminate Drop
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                       <Button
                         variant="secondary"
-                        className="flex-[2] h-10 bg-violet-600/10 text-violet-400 hover:bg-violet-600/20 border-violet-500/20 rounded-lg text-xs font-bold"
+                        className="flex-1 h-10 bg-violet-600/10 text-violet-400 hover:bg-violet-600/20 border-violet-500/20 rounded-lg text-xs font-bold"
                         onClick={() => setShareConfig({ slug: msg.slug, name: `${msg.recipientFirstName} ${msg.recipientLastName}` })}
                       >
                         <Share2 className="h-3.5 w-3.5 mr-2" /> Share
