@@ -14,7 +14,6 @@ export function MessageAccessPage() {
   const [secret, setSecret] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [logId, setLogId] = useState<string | null>(null);
-  const [messageId, setMessageId] = useState<string | null>(null);
   const handleAttempt = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -28,7 +27,6 @@ export function MessageAccessPage() {
         setStep('granted');
       } else if (res.status === 'pending') {
         setLogId(res.logId);
-        setMessageId(res.id);
         setStep('pending');
       } else {
         setStep('unauthorized');
@@ -44,27 +42,19 @@ export function MessageAccessPage() {
   };
   // Poll for approval if pending
   useEffect(() => {
-    if (step !== 'pending' || !logId || !messageId) return;
+    if (step !== 'pending' || !logId) return;
     const interval = setInterval(async () => {
       try {
-        const res = await api<any>(`/api/public/poll/${messageId}/${logId}`);
+        const res = await api<any>(`/api/public/poll/${slug}/${logId}`);
         if (res.status === 'granted') {
           setSecret(res.secret);
           setStep('granted');
           clearInterval(interval);
-        } else if (res.status === 'denied') {
-          setStep('unauthorized');
-          clearInterval(interval);
-          setTimeout(() => {
-            window.location.href = res.redirectUrl || 'https://www.google.com';
-          }, 1500);
         }
-      } catch (e) {
-        // Continue polling on error
-      }
+      } catch (e) { /* ignore */ }
     }, 2000);
     return () => clearInterval(interval);
-  }, [step, logId, messageId]);
+  }, [step, logId, slug]);
   return (
     <div className="min-h-screen bg-[#020617] flex items-center justify-center p-4">
       <AnimatePresence mode="wait">
@@ -86,25 +76,25 @@ export function MessageAccessPage() {
             <form onSubmit={handleAttempt} className="space-y-6">
               <div className="space-y-2">
                 <Label className="text-slate-400">First Name</Label>
-                <Input
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className="bg-white/5 border-white/10 h-12 text-white placeholder:text-slate-700"
+                <Input 
+                  value={firstName} 
+                  onChange={(e) => setFirstName(e.target.value)} 
+                  className="bg-white/5 border-white/10 h-12 text-white" 
                   placeholder="Recipient's first name"
                   required
                 />
               </div>
               <div className="space-y-2">
                 <Label className="text-slate-400">Last Name</Label>
-                <Input
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className="bg-white/5 border-white/10 h-12 text-white placeholder:text-slate-700"
+                <Input 
+                  value={lastName} 
+                  onChange={(e) => setLastName(e.target.value)} 
+                  className="bg-white/5 border-white/10 h-12 text-white" 
                   placeholder="Recipient's last name"
                   required
                 />
               </div>
-              <Button type="submit" disabled={isLoading} className="w-full h-12 bg-violet-600 hover:bg-violet-700 text-white font-semibold shadow-glow">
+              <Button type="submit" disabled={isLoading} className="w-full h-12 bg-violet-600 hover:bg-violet-700 text-white font-semibold">
                 {isLoading ? <Loader2 className="animate-spin" /> : 'Unlock Message'}
               </Button>
             </form>
@@ -118,8 +108,8 @@ export function MessageAccessPage() {
             className="fixed inset-0 bg-black flex flex-col items-center justify-center text-center z-50 px-4"
           >
             <ShieldAlert className="w-20 h-20 text-red-500 mb-8 animate-pulse" />
-            <h1 className="text-3xl md:text-5xl font-mono font-bold text-red-500 mb-4 tracking-tight uppercase">
-              Unauthorized Access
+            <h1 className="text-3xl md:text-5xl font-mono font-bold text-red-500 mb-4 tracking-tight">
+              UNAUTHORIZED ACCESS
             </h1>
             <p className="text-red-400 font-mono text-lg">
               Oops. Unauthorized user redirecting to another dimension.
@@ -133,11 +123,7 @@ export function MessageAccessPage() {
             animate={{ opacity: 1, scale: 1 }}
             className="w-full max-w-md p-8 text-center"
           >
-            <div className="relative mx-auto w-24 h-24 mb-8">
-              <div className="absolute inset-0 rounded-full border-4 border-violet-500/20" />
-              <div className="absolute inset-0 rounded-full border-4 border-t-violet-500 animate-spin" />
-              <Loader2 className="absolute inset-0 m-auto w-8 h-8 text-violet-400 animate-spin" />
-            </div>
+            <Loader2 className="w-16 h-16 text-violet-400 mx-auto animate-spin mb-8" />
             <h1 className="text-2xl font-bold text-white mb-4">Awaiting Approval</h1>
             <p className="text-slate-400">Your access request has been sent to the creator. Please wait for real-time verification.</p>
           </motion.div>
@@ -147,17 +133,17 @@ export function MessageAccessPage() {
             key="granted"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-2xl p-10 rounded-[2.5rem] bg-white/[0.03] border border-emerald-500/30 backdrop-blur-3xl relative overflow-hidden shadow-[0_0_50px_-10px_rgba(16,185,129,0.2)]"
+            className="w-full max-w-2xl p-10 rounded-3xl bg-white/[0.03] border border-emerald-500/30 backdrop-blur-2xl relative overflow-hidden"
           >
-            <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
-              <KeyRound className="text-emerald-500 w-64 h-64 -mr-20 -mt-20 rotate-12" />
+            <div className="absolute top-0 right-0 p-4">
+              <KeyRound className="text-emerald-500/20 w-32 h-32 -mr-10 -mt-10 rotate-12" />
             </div>
             <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-8">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Decrypted Message
-              </div>
+              <h1 className="text-sm font-bold text-emerald-500 uppercase tracking-widest mb-6 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Decrypted Message
+              </h1>
               <div className="prose prose-invert max-w-none">
-                <p className="text-xl md:text-3xl text-slate-100 leading-relaxed font-medium">
+                <p className="text-xl md:text-2xl text-slate-100 leading-relaxed font-medium">
                   {secret}
                 </p>
               </div>

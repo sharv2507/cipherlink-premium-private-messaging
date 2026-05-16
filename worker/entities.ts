@@ -1,41 +1,60 @@
-/**
- * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
- */
-import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage } from "@shared/types";
-import { MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
-
-// USER ENTITY: one DO instance per user
+import { IndexedEntity, Entity } from "./core-utils";
+import type { User, MessageConfig, AccessLog } from "@shared/types";
 export class UserEntity extends IndexedEntity<User> {
   static readonly entityName = "user";
   static readonly indexName = "users";
   static readonly initialState: User = { id: "", name: "" };
-  static seedData = MOCK_USERS;
 }
-
-// CHAT BOARD ENTITY: one DO instance per chat board, stores its own messages
-export type ChatBoardState = Chat & { messages: ChatMessage[] };
-
-const SEED_CHAT_BOARDS: ChatBoardState[] = MOCK_CHATS.map(c => ({
-  ...c,
-  messages: MOCK_CHAT_MESSAGES.filter(m => m.chatId === c.id),
-}));
-
-export class ChatBoardEntity extends IndexedEntity<ChatBoardState> {
-  static readonly entityName = "chat";
-  static readonly indexName = "chats";
-  static readonly initialState: ChatBoardState = { id: "", title: "", messages: [] };
-  static seedData = SEED_CHAT_BOARDS;
-
-  async listMessages(): Promise<ChatMessage[]> {
-    const { messages } = await this.getState();
-    return messages;
+export interface MessageState extends MessageConfig {
+  logs: AccessLog[];
+}
+export class MessageEntity extends IndexedEntity<MessageState> {
+  static readonly entityName = "message";
+  static readonly indexName = "messages";
+  static readonly initialState: MessageState = {
+    id: "",
+    slug: "",
+    creatorId: "",
+    recipientFirstName: "",
+    recipientLastName: "",
+    secretContent: "",
+    decoyUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    oneTimeView: false,
+    manualApproval: false,
+    accessLimit: 0,
+    viewCount: 0,
+    attemptCount: 0,
+    isActive: true,
+    createdAt: 0,
+    logs: []
+  };
+  async recordAttempt(log: Omit<AccessLog, 'id' | 'timestamp'>): Promise<AccessLog> {
+    const newLog: AccessLog = {
+      ...log,
+      id: crypto.randomUUID(),
+      timestamp: Date.now()
+    };
+    await this.mutate(s => {
+      const logs = [newLog, ...s.logs].slice(0, 1000); // Cap logs
+      return {
+        ...s,
+        logs,
+        attemptCount: s.attemptCount + 1
+      };
+    });
+    return newLog;
   }
-
-  async sendMessage(userId: string, text: string): Promise<ChatMessage> {
-    const msg: ChatMessage = { id: crypto.randomUUID(), chatId: this.id, userId, text, ts: Date.now() };
-    await this.mutate(s => ({ ...s, messages: [...s.messages, msg] }));
-    return msg;
+  async incrementView(): Promise<void> {
+    await this.mutate(s => ({
+      ...s,
+      viewCount: s.viewCount + 1,
+      isActive: s.oneTimeView ? false : (s.accessLimit > 0 ? (s.viewCount + 1 < s.accessLimit) : true)
+    }));
+  }
+  async approveAttempt(logId: string): Promise<void> {
+    await this.mutate(s => ({
+      ...s,
+      logs: s.logs.map(l => l.id === logId ? { ...l, status: 'success' } : l)
+    }));
   }
 }
-

@@ -3,22 +3,51 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
 }
-
-// Minimal real-world chat example types (shared by frontend and worker)
 export interface User {
   id: string;
   name: string;
 }
-
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+export interface AccessLog {
+  id: string;
+  timestamp: number;
+  ip: string;
+  userAgent: string;
+  providedName: string;
+  status: 'success' | 'failed' | 'pending';
+}
+export interface MessageConfig {
+  id: string;
+  slug: string; // shareable URL part
+  creatorId: string;
+  recipientFirstName: string;
+  recipientLastName: string;
+  secretContent: string;
+  decoyUrl: string;
+  // Controls
+  oneTimeView: boolean;
+  manualApproval: boolean;
+  accessLimit: number; // 0 for unlimited
+  // Stats
+  viewCount: number;
+  attemptCount: number;
+  isActive: boolean;
+  createdAt: number;
+}
+export interface PublicAttemptResponse {
+  status: 'granted' | 'denied' | 'pending';
+  secret?: string;
+  redirectUrl?: string;
+  message?: string;
+}
 export interface Chat {
   id: string;
   title: string;
 }
-
 export interface ChatMessage {
   id: string;
   chatId: string;
   userId: string;
   text: string;
-  ts: number; // epoch millis
+  ts: number;
 }
