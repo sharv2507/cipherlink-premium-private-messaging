@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { useAuthStore } from '@/lib/auth-store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { toast } from 'sonner';
@@ -29,6 +30,14 @@ export function MessageFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = !!id;
+  const user = useAuthStore(state => state.user);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/login');
+    }
+  }, [user, navigate]);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
   const { data: existingMessage, isLoading: isFetching } = useQuery({
@@ -80,6 +89,9 @@ export function MessageFormPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!user) return null;
+
   if (isEdit && isFetching) {
     return (
       <AppLayout container>

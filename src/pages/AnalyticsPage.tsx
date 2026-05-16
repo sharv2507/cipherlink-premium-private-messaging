@@ -20,7 +20,7 @@ import {
 import { api } from '@/lib/api-client';
 import type { MessageState } from '@shared/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ShareDialog } from '@/components/ShareDialog';
@@ -285,8 +285,8 @@ export function AnalyticsPage() {
           </section>
         </div>
       </div>
-      <ShareDialog 
-        open={shareOpen} 
+      <ShareDialog
+        open={shareOpen}
         onOpenChange={setShareOpen}
         slug={message.slug}
         recipientName={`${message.recipientFirstName} ${message.recipientLastName}`}

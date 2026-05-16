@@ -100,6 +100,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       await entity.incrementView();
       return ok(c, { status: 'granted', secret: state.secretContent });
     }
+    if (log?.status === 'failed') {
+      return ok(c, { status: 'denied', redirectUrl: state.decoyUrl });
+    }
     return ok(c, { status: 'pending' });
   });
 }

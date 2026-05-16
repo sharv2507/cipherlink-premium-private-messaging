@@ -16,11 +16,17 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { MessageFormPage } from '@/pages/MessageFormPage'
 import { MessageAccessPage } from '@/pages/MessageAccessPage'
 import { AnalyticsPage } from '@/pages/AnalyticsPage'
+import { LoginPage } from '@/pages/LoginPage'
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
     path: "/",
     element: <HomePage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/login",
+    element: <LoginPage />,
     errorElement: <RouteErrorBoundary />,
   },
   {

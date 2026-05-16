@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { Plus, Share2, BarChart2, Edit3, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, Share2, BarChart2, Edit3, ShieldAlert } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import type { MessageState } from '@shared/types';
 import { Button } from '@/components/ui/button';
@@ -10,19 +10,29 @@ import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ShareDialog } from '@/components/ShareDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useAuthStore } from '@/lib/auth-store';
 export function DashboardPage() {
   const [shareConfig, setShareConfig] = useState<{ slug: string; name: string } | null>(null);
+  const navigate = useNavigate();
+  const user = useAuthStore(state => state.user);
+  useEffect(() => {
+    if (!user) {
+      navigate('/login');
+    }
+  }, [user, navigate]);
   const { data: messages, isLoading } = useQuery<MessageState[]>({
     queryKey: ['messages'],
     queryFn: () => api<MessageState[]>('/api/messages'),
+    enabled: !!user,
   });
+  if (!user) return null;
   return (
     <AppLayout container>
       <div className="flex flex-col space-y-10">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
             <h1 className="text-4xl font-bold tracking-tight text-white">Digital Vault</h1>
-            <p className="text-slate-400 mt-2">Secure messaging gateway for restricted content.</p>
+            <p className="text-slate-400 mt-2">Welcome back, {user.name}. Secure messaging gateway is operational.</p>
           </div>
           <Button asChild size="lg" className="bg-violet-600 hover:bg-violet-700 shadow-glow rounded-xl">
             <Link to="/messages/new">
@@ -98,8 +108,8 @@ export function DashboardPage() {
                         </TooltipTrigger>
                         <TooltipContent>Edit Configuration</TooltipContent>
                       </Tooltip>
-                      <Button 
-                        variant="secondary" 
+                      <Button
+                        variant="secondary"
                         className="flex-[2] h-10 bg-violet-600/10 text-violet-400 hover:bg-violet-600/20 border-violet-500/20 rounded-lg text-xs font-bold"
                         onClick={() => setShareConfig({ slug: msg.slug, name: `${msg.recipientFirstName} ${msg.recipientLastName}` })}
                       >
@@ -114,8 +124,8 @@ export function DashboardPage() {
         )}
       </div>
       {shareConfig && (
-        <ShareDialog 
-          open={!!shareConfig} 
+        <ShareDialog
+          open={!!shareConfig}
           onOpenChange={(open) => !open && setShareConfig(null)}
           slug={shareConfig.slug}
           recipientName={shareConfig.name}

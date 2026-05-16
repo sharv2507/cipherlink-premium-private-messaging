@@ -1,15 +1,15 @@
 import React from "react";
-import { 
-  Home, 
-  LayoutDashboard, 
-  PlusCircle, 
-  Settings, 
-  Lock, 
+import {
+  Home,
+  LayoutDashboard,
+  PlusCircle,
+  Lock,
   ShieldCheck,
   Zap,
-  Info
+  Info,
+  LogOut
 } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Sidebar,
   SidebarContent,
@@ -22,13 +22,21 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/lib/auth-store";
 export function AppSidebar(): JSX.Element {
   const location = useLocation();
+  const navigate = useNavigate();
+  const user = useAuthStore(state => state.user);
+  const logout = useAuthStore(state => state.logout);
   const menuItems = [
     { title: "Landing", icon: Home, path: "/" },
     { title: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
     { title: "Create Drop", icon: PlusCircle, path: "/messages/new" },
   ];
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
   return (
     <Sidebar className="border-r border-white/5 bg-slate-950/50 backdrop-blur-xl">
       <SidebarHeader className="py-6">
@@ -45,18 +53,18 @@ export function AppSidebar(): JSX.Element {
           <SidebarMenu className="px-2">
             {menuItems.map((item) => (
               <SidebarMenuItem key={item.path}>
-                <SidebarMenuButton 
-                  asChild 
+                <SidebarMenuButton
+                  asChild
                   isActive={location.pathname === item.path}
                   className={cn(
                     "rounded-xl h-11 px-4 transition-all duration-200",
-                    location.pathname === item.path 
-                      ? "bg-violet-500/10 text-violet-400 font-semibold" 
+                    location.pathname === item.path
+                      ? "bg-violet-500/10 text-violet-400 font-semibold"
                       : "text-slate-400 hover:text-white hover:bg-white/5"
                   )}
                 >
                   <Link to={item.path}>
-                    <item.icon className="size-5" /> 
+                    <item.icon className="size-5" />
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
@@ -64,6 +72,21 @@ export function AppSidebar(): JSX.Element {
             ))}
           </SidebarMenu>
         </SidebarGroup>
+        {user && (
+          <SidebarGroup className="mt-4">
+            <SidebarGroupLabel className="text-slate-500 uppercase text-[10px] tracking-widest font-bold px-4 mb-2">Account</SidebarGroupLabel>
+            <SidebarMenu className="px-2">
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  onClick={handleLogout}
+                  className="text-red-400/80 hover:text-red-400 hover:bg-red-500/5 h-11 px-4 rounded-xl"
+                >
+                  <LogOut className="size-5" /> <span>Terminate Session</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
         <SidebarGroup className="mt-4">
           <SidebarGroupLabel className="text-slate-500 uppercase text-[10px] tracking-widest font-bold px-4 mb-2">Resources</SidebarGroupLabel>
           <SidebarMenu className="px-2">
