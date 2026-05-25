@@ -1,6 +1,6 @@
 # Cloudflare Workers Template
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/sharv2507/cipherlink-premium-private-messaging)
 
 A production-ready full-stack starter template for building scalable applications on Cloudflare's global network. This template demonstrates best practices with Durable Objects for stateful entities, a modern React frontend, and a clean API layer powered by Hono.
 
@@ -68,7 +68,7 @@ Extend the application by adding new entities in `worker/entities.ts` and corres
 
 This project is designed for seamless deployment to Cloudflare Workers.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/sharv2507/cipherlink-premium-private-messaging)
 
 ### Manual Deployment
 
